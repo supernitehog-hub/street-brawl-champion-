@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Street Brawl Champion</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      margin: 0;
+      background: #000;
+      font-family: 'Arial Black', Arial;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      overflow: hidden;
+    }
+    #gameContainer {
+      position: relative;
+    }
+    canvas {
+      border: 4px solid #fff;
+      box-shadow: 0 0 40px rgba(255,255,255,0.4);
+      display: block;
+    }
+    #ui {
+      position: absolute;
+      top: 15px;
+      width: 1000px;
+      left: 0;
+      color: white;
+      text-align: center;
+      pointer-events: none;
+      z-index: 10;
+    }
+.hp-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 5px;
+    }
+.fighter-info {
+      width: 400px;
+    }
+.hp-bar {
+      width: 100%;
+      height: 38px;
+      background: #000;
+      border: 4px solid #fff;
+      position: relative;
+      overflow: hidden;
+    }
+.hp-fill {
+      height: 100%;
+      background: linear-gradient(to right, #00ff00, #ffff00);
+      transition: width 0.3s;
+      box-shadow: 0 0 15px #0f0;
+    }
+.hp-bar.danger.hp-fill {
+      background: linear-gradient(to right, #ff0000, #ff6600);
+      box-shadow: 0 0 15px #f00;
+    }
+.name {
+      font-size: 20px;
+      text-shadow: 3px 3px 6px #000;
+      margin-bottom: 5px;
+      letter-spacing: 2px;
+    }
+    #roundInfo {
+      font-size: 28px;
+      color: #ff0;
+      text-shadow: 3px 3px 6px #000;
+      margin-bottom: 5px;
+    }
+    #levelName {
+      font-size: 16px;
+      color: #0ff;
+      text-shadow: 2px 2px 4px #000;
+    }
+    #controls {
+      margin-top: 8px;
+      font-size: 12px;
+      background: rgba(0,0,0,0.7);
+      padding: 6px;
+      border-radius: 5px;
+      border: 2px solid #444;
+    }
+    #message {
+      font-size: 64px;
+      font-weight: bold;
+      text-shadow: 4px 4px 8px #000;
+      margin-top: 150px;
+      letter-spacing: 4px;
+    }
+    #comboText {
+      font-size: 36px;
+      color: #ff0;
+      text-shadow: 3px 3px 6px #000;
+      position: absolute;
+      top: 200px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+    #charSelect {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+      color: white;
+    }
+    #charSelect h1 {
+      font-size: 56px;
+      margin-bottom: 20px;
+      text-shadow: 4px 4px 8px #000;
+      color: #ff0;
+    }
+.char-grid {
+      display: flex;
+      gap: 30px;
+      margin: 30px 0;
+    }
+.char-card {
+      width: 150px;
+      height: 200px;
+      border: 4px solid #666;
+      background: #222;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: auto;
+    }
+.char-card:hover {
+      border-color: #ff0;
+      transform: scale(1.1);
+      box-shadow: 0 0 20px #ff0;
+    }
+.char-card.selected {
+      border-color: #0f0;
+      box-shadow: 0 0 30px #0f0;
+    }
+.char-sprite {
+      width: 80px;
+      height: 120px;
+      margin-bottom: 10px;
+    }
+    #startBtn {
+      padding: 15px 40px;
+      font-size: 24px;
+      background: #f00;
+      border: 4px solid #fff;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+      pointer-events: auto;
+      text-shadow: 2px 2px 4px #000;
+    }
+    #startBtn:hover {
+      background: #ff0;
+      color: #000;
+    }
+    #musicToggle {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      background: rgba(0,0,0,0.7);
+      border: 3px solid #fff;
+      color: #fff;
+      padding: 8px 15px;
+      font-size: 14px;
+      z-index: 11;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="gameContainer">
+    <div id="charSelect">
+      <h1>SELECT YOUR FIGHTER</h1>
+      <div class="char-grid">
+        <div class="char-card selected" data-char="0">
+          <canvas class="char-sprite" width="80" height="120"></canvas>
+          <div>RYU</div>
+          <div style="font-size:11px;color:#aaa">Balanced</div>
+        </div>
+        <div class="char-card" data-char="1">
+          <canvas class="char-sprite" width="80" height="120"></canvas>
+          <div>KEN</div>
+          <div style="font-size:11px;color:#aaa">Speed</div>
+        </div>
+        <div class="char-card" data-char="2">
+          <canvas class="char-sprite" width="80" height="120"></canvas>
+          <div>BLANKA</div>
+          <div style="font-size:11px;color:#aaa">Power</div>
+        </div>
+      </div>
+      <button id="startBtn">START FIGHT!</button>
+    </div>
+
+    <div id="ui">
+      <div id="roundInfo">ROUND 1</div>
+      <div id="levelName">STAGE 1: CITY STREETS</div>
+      <div class="hp-container">
+        <div class="fighter-info">
+          <div class="name" id="playerName">RYU</div>
+          <div class="hp-bar" id="playerBar"><div id="playerHp" class="hp-fill" style="width:100%"></div></div>
+        </div>
+        <div class="fighter-info">
+          <div class="name" id="botName">KEN</div>
+          <div class="hp-bar" id="botBar"><div id="botHp" class="hp-fill" style="width:100%"></div></div>
+        </div>
+      </div>
+      <div id="controls">A/D: Move | W: Jump | S: Crouch | J: Punch | K: Kick | L: Block | U: Uppercut</div>
+      <div id="message"></div>
+      <div id="comboText"></div>
+      <button id="musicToggle">🎵 MUSIC ON</button>
+    </div>
+    <canvas id="game" width="1000" height="550"></canvas>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+
+    const GRAVITY = 0.7;
+    const GROUND = 450;
+    const FRICTION = 0.8;
+
+    let keys = {};
+    let gameOver = false;
+    let particles = [];
+    let screenShake = 0;
+    let combo = 0;
+    let comboTimer = 0;
+    let round = 1;
+    let level = 1;
+    let selectedChar = 0;
+    let gameStarted = false;
+    let player = null;
+    let bot = null;
+
+    const CHARACTERS = [
+      { name: 'RYU', skin: '#fdbcb4', shirt: '#4169E1', speed: 5, power: 1.0 },
+      { name: 'KEN', skin: '#fdbcb4', shirt: '#DC143C', speed: 6, power: 0.9 },
+      { name: 'BLANKA', skin: '#00ff00', shirt: '#ff6600', speed: 4, power: 1.3 }
+    ];
+
+    const LEVELS = [
+      { name: 'CITY STREETS', bg: ['#1a1a2e', '#16213e', '#0f3460'] },
+      { name: 'WAREHOUSE', bg: ['#2c3e50', '#34495e', '#1a252f'] },
+      { name: 'ROOFTOP', bg: ['#0f0c29', '#302b63', '#24243e'] },
+      { name: 'SUBWAY', bg: ['#134e5e', '#71b280', '#2c5f2d'] },
+      { name: 'DOJO', bg: ['#3a1c71', '#d76d77', '#ffaf7b'] }
+    ];
+
+    let audioCtx;
+    let musicEnabled = true;
+    let musicOsc, musicGain, musicTimer;
+
+    function initAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function startMusic() {
+      if (!audioCtx ||!musicEnabled) return;
+      stopMusic();
+      musicOsc = audioCtx.createOscillator();
+      musicGain = audioCtx.createGain();
+      musicOsc.type = 'sawtooth';
+      musicGain.gain.value = 0.06;
+      musicOsc.connect(musicGain);
+      musicGain.connect(audioCtx.destination);
+      const notes = [196, 220, 247, 220, 196, 175, 196, 220];
+      let i = 0;
+      musicOsc.frequency.setValueAtTime(notes[0], audioCtx.currentTime);
+      musicOsc.start();
+      function playNote() {
+        if (!musicOsc ||!musicEnabled) return;
+        i = (i + 1) % notes.length;
+        musicOsc.frequency.setValueAtTime(notes[i], audioCtx.currentTime);
+        musicTimer = setTimeout(playNote, 250);
+      }
+      musicTimer = setTimeout(playNote, 250);
+    }
+
+    function stopMusic() {
+      if (musicTimer) clearTimeout(musicTimer);
+      if (musicOsc) {
+        try { musicOsc.stop(); } catch(e) {}
+        musicOsc = null;
+      }
+    }
+
+    function playSound(type) {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      if (type === 'punch') {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.exponentialRampToValueAtTime(40, now + 0.1);
+        gain.gain.setValueAtTime(0.4, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      }
+      else if (type === 'hit') {
+        for (let i = 0; i < 3; i++) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.frequency.value = 100 + i * 200;
+          gain.gain.setValueAtTime(0.3, now + i * 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.02 + 0.08);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + i * 0.02);
+          osc.stop(now + i * 0.02 + 0.08);
+        }
+      }
+      else if (type === 'ko') {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.frequency.setValueAtTime(400, now);
+        osc.frequency.exponentialRampToValueAtTime(80, now + 0.6);
+        gain.gain.setValueAtTime(0.5, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.6);
+      }
+    }
+
+    document.getElementById('musicToggle').onclick = () => {
+      musicEnabled =!musicEnabled;
+      document.getElementById('musicToggle').textContent = musicEnabled? '🎵 MUSIC ON' : '🎵 MUSIC OFF';
+      if (musicEnabled && gameStarted) startMusic();
+      else stopMusic();
+    };
+
+    function drawCharPreview(canvas, char) {
+      const c = canvas.getContext('2d');
+      c.fillStyle = char.shirt;
+      c.fillRect(20, 50, 40, 50);
+      c.fillStyle = char.skin;
+      c.beginPath();
+      c.arc(40, 35, 18, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#2c3e50';
+      c.fillRect(25, 100, 12, 20);
+      c.fillRect(43, 100, 12, 20);
+    }
+
+    document.querySelectorAll('.char-card').forEach((card, i) => {
+      const canvas = card.querySelector('canvas');
+      drawCharPreview(canvas, CHARACTERS[i]);
+      card.onclick = () => {
+        document.querySelectorAll('.char-card').forEach(c => c.classList.remove('selected'));
+        card.classList.add('selected');
+        selectedChar = i;
+      };
+    });
+
+    document.getElementById('startBtn').onclick = () => {
+      initAudio();
+      document.getElementById('charSelect').style.display = 'none';
+      document.getElementById('playerName').textContent = CHARACTERS[selectedChar].name;
+      gameStarted = true;
+      if (musicEnabled) startMusic();
+      resetRound();
+    };
+
+    class Particle {
+      constructor(x, y, color, size = 4) {
+        this.x = x;
+        this.y = y;
+        this.vx = (Math.random() - 0.5) * 10;
+        this.vy = (Math.random() - 0.5) * 10 - 4;
+        this.life = 40;
+        this.color = color;
+        this.size = Math.random() * size + 2;
+      }
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.vy += 0.4;
+        this.life--;
+      }
+      draw() {
+        ctx.fillStyle = this.color;
+        ctx.globalAlpha = this.life / 40;
+        ctx.fillRect(this.x, this.y, this.size, this.size);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    class Fighter {
+      constructor(x, charData, isBot = false) {
+        this.x = x; this.y = GROUND;
+        this.w = 70; this.h = 120;
+        this.vx = 0; this.vy = 0;
+        this.hp = 100;
+        this.char = charData;
+        this.isBot = isBot;
+        this.facing = isBot? -1 : 1;
+        this.state = 'idle';
+        this.stateTimer = 0;
+        this.blocking = false;
+        this.crouching = false;
+        this.animFrame = 0;
+        this.animTimer = 0;
+        this.walkCycle = 0;
+      }
+
+      update() {
+        if (this.isBot &&!gameOver && gameStarted && player) {
+          const dist = Math.abs(this.x - player.x);
+          if (this.state === 'idle') {
+            if (dist > 140) this.vx = this.x > player.x? -this.char.speed * 0.6 : this.char.speed * 0.6;
+            else if (dist < 70) this.vx = this.x > player.x? this.char.speed * 0.4 : -this.char.speed * 0.4;
+            else {
+              this.vx = 0;
+              if (Math.random() < 0.05) this.attack(['punch', 'kick', 'uppercut'][Math.floor(Math.random() * 3)]);
+              if (Math.random() < 0.04) this.block();
+              if (Math.random() < 0.02 && this.y === GROUND) this.jump();
+            }
+          }
+        }
+
+        if (!this.crouching) this.x += this.vx;
+        this.y += this.vy;
+        this.vy += GRAVITY;
+
+        if (this.y > GROUND) {
+          this.y = GROUND;
+          this.vy = 0;
+        }
+
+        this.x = Math.max(30, Math.min(canvas.width - this.w - 30, this.x));
+
+        if (this.state === 'idle' && this.y === GROUND) {
+          this.vx *= FRICTION;
+        }
+
+        if (this.stateTimer > 0) {
+          this.stateTimer--;
+          if (this.stateTimer === 0) {
+            this.state = 'idle';
+            this.blocking = false;
+          }
+        }
+
+        this.animTimer++;
+        if (this.animTimer > 6) {
+          this.animFrame = (this.animFrame + 1) % 4;
+          this.animTimer = 0;
+        }
+        if (Math.abs(this.vx) > 0.5) this.walkCycle += 0.25;
+
+        if (player && bot) {
+          this.facing = this.x < (this.isBot? player.x : bot.x)? 1 : -1;
+        }
+      }
+
+      attack(type) {
+        if (this.state!== 'idle' && this.state!== 'crouch') return;
+        this.state = type;
+        this.stateTimer = type === 'uppercut'? 28 : type === 'punch'? 16 : 22;
+        this.blocking = false;
+        playSound('punch');
+      }
+
+      block() {
+        if (this.state!== 'idle') return;
+        this.state = 'block';
+        this.blocking = true;
+        this.stateTimer = 35;
+      }
+
+      jump() {
+        if (this.y === GROUND && this.state === 'idle') {
+          this.vy = -16;
+        }
+      }
+
+      crouch(val) {
+        if (this.y === GROUND) this.crouching = val;
+      }
+
+      takeDamage(dmg, attacker) {
+        if (this.blocking) {
+          dmg = Math.floor(dmg / 4);
+          for (let i = 0; i < 5; i++) particles.push(new Particle(this.x + this.w/2, this.y + 40, '#00f', 3));
+        } else {
+          playSound('hit');
+          screenShake = 10;
+          combo++;
+          comboTimer = 70;
+          for (let i = 0; i < 12; i++) particles.push(new Particle(this.x + this.w/2, this.y + 50, '#f00', 5));
+        }
+
+        this.hp -= dmg;
+        this.hp = Math.max(0, this.hp);
+        this.state = 'hit';
+        this.stateTimer = 14;
+        this.vx = this.facing * -8;
+
+        if (this.hp <= 0 &&!gameOver) {
+          playSound('ko');
+          gameOver = true;
+          screenShake = 25;
+          if (this.isBot) {
+            document.getElementById('message').textContent = 'YOU WIN!';
+            setTimeout(() => {
+              round++;
+              if (round % 5 === 1) level++;
+              resetRound();
+            }, 2000);
+          } else {
+            document.getElementById('message').textContent = 'YOU LOSE!';
+            setTimeout(() => location.reload(), 3000);
+          }
+        }
+      }
+
+      getHitbox() {
+        const crouchOffset = this.crouching? 30 : 0;
+        if (this.state === 'punch') {
+          return { x: this.x + (this.facing > 0? this.w : -40), y: this.y + 35 + crouchOffset, w: 40, h: 30 };
+        }
+        if (this.state === 'kick') {
+          return { x: this.x + (this.facing > 0? this.w : -55), y: this.y + 65 + crouchOffset, w: 55, h: 35 };
+        }
+        if (this.state === 'uppercut') {
+          return { x: this.x + (this.facing > 0? this.w - 15 : -30), y: this.y - 5, w: 45, h: 50 };
+        }
+        return null;
+      }
+
+      draw() {
+        ctx.save();
+
+        ctx.fillStyle = 'rgba(0,0,0,0.5)';
+        ctx.beginPath();
+        ctx.ellipse(this.x + this.w/2, GROUND + 110, this.w/2, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const crouchY = this.crouching? 35 : 0;
+        const height = this.crouching? this.h - 35 : this.h;
+        const legSwing = Math.sin(this.walkCycle) * 6 * (Math.abs(this.vx) > 0.5? 1 : 0);
+
+        ctx.fillStyle = '#2c3e50';
+        ctx.fillRect(this.x + 15 + legSwing, this.y + 70 + crouchY, 14, 50 - crouchY);
+        ctx.fillRect(this.x + 41 - legSwing, this.y + 70 + crouchY, 14, 50 - crouchY);
+
+        ctx.fillStyle = this.char.shirt;
+        ctx.fillRect(this.x + 10, this.y + 35 + crouchY, 50, height - 70);
+
+        ctx.fillStyle = this.char.skin;
+        const armSwing = Math.sin(this.walkCycle) * 4 * (Math.abs(this.vx) > 0.5? 1 : 0);
+        if (this.state === 'punch') {
+          ctx.fillRect(this.x + (this.facing > 0? this.w : -30), this.y + 40 + crouchY, 30, 12);
+          ctx.fillRect(this.x + 5, this.y + 40 + crouchY, 12, 30);
+        } else if (this.state === 'uppercut') {
+          ctx.fillRect(this.x + this.w/2 - 6, this.y + 15 + crouchY, 12, 30);
+          ctx.fillRect(this.x + 5, this.y + 40 + crouchY, 12, 30);
+        } else if (this.state === 'kick') {
+          ctx.fillStyle = '#2c3e50';
+          ctx.fillRect(this.x + (this.facing > 0? this.w : -40), this.y + 70 + crouchY, 40, 14);
+          ctx.fillStyle = this.char.skin;
+          ctx.fillRect(this.x + 5, this.y + 40 + crouchY, 12, 30);
+        } else if (this.state === 'block') {
+          ctx.fillRect(this.x + 18, this.y + 30 + crouchY, 34, 10);
+          ctx.fillRect(this.x + 18, this.y + 50 + crouchY, 34, 10);
+        } else {
+          ctx.fillRect(this.x + 2 + armSwing, this.y + 40 + crouchY, 12, 30);
+          ctx.fillRect(this.x + 56 - armSwing, this.y + 40 + crouchY, 12, 30);
+        }
+
+        ctx.fillStyle = this.char.skin;
+        ctx.beginPath();
+        ctx.arc(this.x + this.w/2, this.y + 18 + crouchY, 20, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#000';
+        ctx.fillRect(this.x + this.w/2 + this.facing * 6 - 2, this.y + 14 + crouchY, 4, 4);
+        ctx.fillRect(this.x + this.w/2 + this.facing * 12 - 2, this.y + 14 + crouchY, 4, 4);
+
+        if (this.state === 'hit') {
+          ctx.fillStyle = 'rgba(255,255,255,0.7)';
+          ctx.fillRect(this.x, this.y + crouchY, this.w, height);
+        }
+
+        ctx.restore();
+      }
+    }
+
+    function resetRound() {
+      gameOver = false;
+      combo = 0;
+      document.getElementById('message').textContent = '';
+      document.getElementById('comboText').textContent = '';
+      document.getElementById('roundInfo').textContent = 'ROUND ' + round;
+      document.getElementById('levelName').textContent = 'STAGE ' + level + ': ' + LEVELS[(level - 1) % LEVELS.length].name;
+
+      player = new Fighter(200, CHARACTERS[selectedChar], false);
+      const botChar = CHARACTERS[(selectedChar + 1 + Math.floor(round / 3)) % CHARACTERS.length];
+      bot = new Fighter(700, botChar, true);
+      document.getElementById('botName').textContent = botChar.name;
+      document.getElementById('playerName').textContent = CHARACTERS[selectedChar].name;
+
+      bot.char.speed += Math.floor(round / 5) * 0.5;
+    }
+
+    document.addEventListener('keydown', e => {
+      keys[e.key.toLowerCase()] = true;
+      initAudio();
+      if (gameOver ||!gameStarted) return;
+      if (e.key === 'j') player.attack('punch');
+      if (e.key === 'k') player.attack('kick');
+      if (e.key === 'u') player.attack('uppercut');
+      if (e.key === 'l') player.block();
+      if (e.key === 'w') player.jump();
+      if (e.key === 's') player.crouch(true);
+    });
+
+    document.addEventListener('keyup', e => {
+      keys[e.key.toLowerCase()] = false;
+      if (e.key === 's' && player) player.crouch(false);
+    });
+
+    function handleInput() {
+      if (!player || gameOver) return;
+      if ((player.state === 'idle' || player.state === 'crouch') &&!player.crouching) {
+        if (keys['a']) player.vx = -player.char.speed;
+        if (keys['d']) player.vx = player.char.speed;
+        if (!keys['a'] &&!keys['d']) player.vx *= 0.7;
+      }
+    }
+
+    function checkHits() {
+      if (!player ||!bot) return;
+      const pHitbox = player.getHitbox();
+      if (pHitbox && (player.stateTimer === 1 || player.stateTimer === 2)) {
+        if (pHitbox.x < bot.x + bot.w && pHitbox.x + pHitbox.w > bot.x &&
+            pHitbox.y < bot.y + bot.h && pHitbox.y + pHitbox.h > bot.y) {
+          let dmg = player.state === 'punch'? 8 : player.state === 'uppercut'? 18 : 13;
+          dmg = Math.floor(dmg * player.char.power);
+          if (combo > 0) dmg = Math.floor(dmg * 1.25);
+          bot.takeDamage(dmg, player);
+        }
+      }
+
+      const bHitbox = bot.getHitbox();
+      if (bHitbox && (bot.stateTimer === 1 || bot.stateTimer === 2)) {
+        if (bHitbox.x < player.x + player.w && bHitbox.x + bHitbox.w > player.x &&
+            bHitbox.y < player.y + player.h && bHitbox.y + bHitbox.h > player.y) {
+          let dmg = bot.state === 'punch'? 8 : bot.state === 'uppercut'? 18 : 13;
+          dmg = Math.floor(dmg * bot.char.power);
+          player.takeDamage(dmg, bot);
+        }
+      }
+    }
+
+    function updateUI() {
+      if (!player ||!bot) return;
+      document.getElementById('playerHp').style.width = player.hp + '%';
+      document.getElementById('botHp').style.width = bot.hp + '%';
+      if (player.hp < 30) document.getElementById('playerBar').classList.add('danger');
+      else document.getElementById('playerBar').classList.remove('danger');
+      if (bot.hp < 30) document.getElementById('botBar').classList.add('danger');
+      else document.getElementById('botBar').classList.remove('danger');
+
+      if (comboTimer > 0) {
+        comboTimer--;
+        if (comboTimer === 0) combo = 0;
+      }
+
+      if (combo > 1) {
+        document.getElementById('comboText').textContent = combo + ' HIT COMBO!';
+      } else {
+        document.getElementById('comboText').textContent = '';
+      }
+    }
+
+    function drawBackground() {
+      const lvl = LEVELS[(level - 1) % LEVELS.length];
+      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      grad.addColorStop(0, lvl.bg[0]);
+      grad.addColorStop(0.5, lvl.bg[1]);
+      grad.addColorStop(1, lvl.bg[2]);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (level % 5 === 1) {
+        ctx.fillStyle = '#0a0a1a';
+        for (let i = 0; i < 20; i++) {
+          const h = 80 + Math.random() * 150;
+          ctx.fillRect(i * 50, GROUND + 100 - h, 45, h);
+          ctx.fillStyle = '#ff0';
+          for (let y = 10; y < h - 10; y += 20) {
+            for (let x = 5; x < 40; x += 12) {
+              if (Math.random() > 0.5) ctx.fillRect(i * 50 + x, GROUND + 100 - h + y, 5, 8);
+            }
+          }
+          ctx.fillStyle = '#0a0a1a';
+        }
+      } else if (level % 5 === 2) {
+        ctx.fillStyle = '#333';
+        ctx.fillRect(0, 200, canvas.width, 300);
+        ctx.strokeStyle = '#555';
+        ctx.lineWidth = 3;
+        for (let i = 0; i < canvas.width; i += 100) {
+          ctx.beginPath();
+          ctx.moveTo(i, 200);
+          ctx.lineTo(i, GROUND + 100);
+          ctx.stroke();
+        }
+      } else if (level % 5 === 3) {
+        ctx.fillStyle = '#1a1a2e';
+        for (let i = 0; i < 10; i++) {
+          ctx.fillRect(i * 100, 300, 80, 200);
+        }
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(900, 80, 40, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (level % 5 === 4) {
+        ctx.fillStyle = '#2a2a2a';
+        for (let i = 0; i < 8; i++) {
+          ctx.fillRect(i * 130, 250, 20, 300);
+        }
+      } else {
+        ctx.fillStyle = '#8B4513';
+        ctx.fillRect(0, GROUND + 100, canvas.width, 50);
+      }
+
+      ctx.fillStyle = '#1a1a1a';
+      ctx.fillRect(0, GROUND + 100, canvas.width, 150);
+
+      ctx.strokeStyle = '#333';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < canvas.width; i += 50) {
+        ctx.beginPath();
+        ctx.moveTo(i, GROUND + 100);
+        ctx.lineTo(i + 25, GROUND + 200);
+        ctx.stroke();
+      }
+    }
+
+    function gameLoop() {
+      ctx.save();
+      if (screenShake > 0) {
+        ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+        screenShake *= 0.9;
+      }
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawBackground();
+
+      if (!gameOver && gameStarted && player && bot) {
+        handleInput();
+        player.update();
+        bot.update();
+        checkHits();
+      }
+
+      particles = particles.filter(p => {
+        p.update();
+        p.draw();
+        return p.life > 0;
+      });
+
+      if (gameStarted && player && bot) {
+        player.draw();
+        bot.draw();
+        updateUI();
+      }
+
+      ctx.restore();
+      requestAnimationFrame(gameLoop);
+    }
+
+    gameLoop();
+  </script>
+</body>
+</html>
